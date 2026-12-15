@@ -179,4 +179,4 @@ tests/
 
 ## License
 
-Apache 2.0, see [LICENSE-APACHE](LICENSE-APACHE).
+Apache 2.0, see [LICENSE](LICENSE).
