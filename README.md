@@ -1,233 +1,182 @@
-<div align="center">
+# Adaptive recommendation with bandits and RL in a drifting world
 
-# 🧠 Adaptive Recommendation Systems
-## Using Reinforcement Learning in Dynamic Environments
+[![tests](https://github.com/Aranya2801/Adaptive-Recommendation-Systems-using-Reinforcement-Learning-in-Dynamic-Environments/actions/workflows/tests.yml/badge.svg)](https://github.com/Aranya2801/Adaptive-Recommendation-Systems-using-Reinforcement-Learning-in-Dynamic-Environments/actions/workflows/tests.yml)
 
-[![Python](https://img.shields.io/badge/Python-3.11%2B-blue?logo=python)](https://python.org)
-[![PyTorch](https://img.shields.io/badge/PyTorch-2.3-EE4C2C?logo=pytorch)](https://pytorch.org)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.111-009688?logo=fastapi)](https://fastapi.tiangolo.com)
-[![Next.js](https://img.shields.io/badge/Next.js-14-black?logo=next.js)](https://nextjs.org)
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE-APACHE)
-[![Research](https://img.shields.io/badge/Research-NeurIPS_Class-8A2BE2)]()
-[![CI/CD](https://img.shields.io/badge/CI%2FCD-GitHub_Actions-2088FF?logo=github-actions)](.github/workflows)
-[![MLflow](https://img.shields.io/badge/MLflow-Tracked-0194E2)](https://mlflow.org)
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker)](deployment/docker)
-[![Stars](https://img.shields.io/github/stars/yourusername/adaptive-recsys?style=social)]()
+Most recommender benchmarks assume users keep the same taste and the catalog
+stays fixed. Real ones don't: tastes wander, a new trend pulls half the user
+base somewhere else overnight, items are added and retired every day, and people
+get bored of seeing the same kind of thing. This repo is a small, fully
+reproducible study of how online learners (contextual bandits and deep RL)
+cope when all of that happens at once.
 
-**The most advanced open-source RL-based recommendation system ever built.**
-*Outperforms Netflix · Spotify · Amazon recommendation demos.*
+It has three parts:
 
-[📖 Research Paper](research/paper.md) · [🏗️ Architecture](#architecture) · [🚀 Quickstart](#quickstart) · [📊 Benchmarks](#benchmarks) · [🌐 Docs](docs/)
+1. A session-based simulator (`adarec/env.py`) with gradual preference drift,
+   abrupt population-wide trend shifts, catalog churn and in-session fatigue.
+   It can be driven by random clustered vectors or by factors fitted on
+   MovieLens-100K.
+2. Eleven agents: baselines, LinUCB, LinTS, discounted LinUCB, a drift-detector
+   variant, double DQN, a drift-aware DQN, and ST-LinUCB, a shared-trend
+   LinUCB I wrote for this setting.
+3. A benchmark with 5 environment settings x 5 seeds, ablations, and the raw
+   CSVs behind every number below.
 
----
+![Expected CTR over time with every drift source on](docs/img/curves_all.png)
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│          ADAPTIVE RECOMMENDATION SYSTEM — ARCHITECTURE v2.0          │
-├──────────────┬──────────────┬──────────────┬────────────────────────┤
-│  RL AGENTS   │   BANDITS    │  SEQUENTIAL  │    GRAPH LEARNING       │
-│  DQN/PPO/A2C │ UCB/Thompson │ BERT4Rec     │ LightGCN/GAT/GraphSAGE │
-├──────────────┴──────────────┴──────────────┴────────────────────────┤
-│              ADAPTIVE FUSION LAYER (Dynamic Weight Allocation)        │
-├──────────────────────────────────────────────────────────────────────┤
-│   FEATURE STORE │ USER MODELING │ CONTEXT ENGINE │ DRIFT DETECTOR    │
-├──────────────────────────────────────────────────────────────────────┤
-│         KAFKA STREAMING │ REDIS CACHE │ FASTAPI │ WEBSOCKETS          │
-└──────────────────────────────────────────────────────────────────────┘
-```
+The full write-up, with the method details and the negative results, is in
+[docs/report.md](docs/report.md).
 
-</div>
+## Results
 
----
+Expected CTR is the true click probability of the item each agent showed,
+averaged over the 20k steps of a run. It is much less noisy than counting
+realised clicks. Mean ± std over seeds 0-4; seed 100 was used for all tuning
+and is not in these numbers.
 
-## 🎯 Why This Project?
+| agent | stationary | gradual | abrupt | churn | all |
+|---|---:|---:|---:|---:|---:|
+| Oracle (myopic, cheats) | 0.644 | 0.634 | 0.647 | 0.646 | 0.629 |
+| Random | 0.237 ± 0.016 | 0.228 ± 0.012 | 0.225 ± 0.007 | 0.233 ± 0.017 | 0.214 ± 0.007 |
+| Popularity | 0.362 ± 0.019 | 0.352 ± 0.012 | 0.382 ± 0.030 | 0.336 ± 0.025 | 0.356 ± 0.009 |
+| Static ridge | 0.337 ± 0.016 | 0.300 ± 0.017 | 0.294 ± 0.016 | 0.329 ± 0.018 | 0.273 ± 0.017 |
+| eps-greedy ridge | 0.438 ± 0.015 | 0.406 ± 0.012 | 0.366 ± 0.025 | 0.431 ± 0.018 | 0.355 ± 0.011 |
+| LinUCB | 0.458 ± 0.012 | 0.415 ± 0.010 | 0.404 ± 0.018 | 0.448 ± 0.012 | 0.361 ± 0.018 |
+| LinTS | 0.448 ± 0.012 | 0.409 ± 0.010 | 0.378 ± 0.031 | 0.444 ± 0.018 | 0.367 ± 0.017 |
+| D-LinUCB | 0.455 ± 0.014 | 0.421 ± 0.010 | 0.406 ± 0.006 | 0.444 ± 0.016 | 0.384 ± 0.017 |
+| PH-D-LinUCB | 0.438 ± 0.003 | 0.408 ± 0.011 | 0.396 ± 0.008 | 0.428 ± 0.012 | 0.369 ± 0.009 |
+| DQN | 0.429 ± 0.017 | 0.396 ± 0.010 | 0.399 ± 0.025 | 0.422 ± 0.023 | 0.385 ± 0.025 |
+| PH-DQN | 0.427 ± 0.016 | 0.394 ± 0.012 | 0.422 ± 0.020 | 0.416 ± 0.021 | 0.383 ± 0.022 |
+| ST-LinUCB | 0.481 ± 0.014 | 0.445 ± 0.009 | 0.443 ± 0.028 | 0.475 ± 0.015 | 0.419 ± 0.018 |
 
-This is not another Netflix/Spotify demo. This is a **production-grade, research-level** adaptive recommendation platform that combines:
+What came out of it:
 
-| Capability | What We Do | Industry Comparison |
-|-----------|-----------|-------------------|
-| RL for Recs | DQN, PPO, A2C, Dueling DQN | Beyond YouTube's RL system |
-| Bandits | UCB, Thompson, LinUCB, NeuralUCB | State-of-the-art exploration |
-| Sequential | BERT4Rec, SASRec, GRU4Rec | ACM RecSys best papers |
-| Graph Learning | LightGCN, GAT, GraphSAGE | Pinterest-level GNN |
-| Explainability | SHAP + LIME + Attention | Beyond black-box recs |
-| Drift Detection | Concept + Data + Preference | Production-grade monitoring |
-| Daily AI Engine | Personalized daily intelligence | Unique feature |
+- ST-LinUCB had the highest expected CTR in every setting. Compared seed by seed
+  on the same environment, it beat LinUCB and D-LinUCB in all 25 pairs and DQN
+  in 24 of 25. With everything drifting it gets 0.419 against 0.384 for the
+  next best (D-LinUCB, DQN), about 9% more.
+- The ablations say the gain is mostly about pooling, less about forgetting. A
+  shared term that never forgets scores 0.418 in the `all` setting, the same as
+  the tuned one. Forgetting only helps a bit in the abrupt case, and that is
+  inside one standard deviation.
+- A model trained once and frozen (Static ridge) falls from 0.337 to 0.273 when
+  the world drifts. Every online learner loses less than that.
+- DQN did not get anything out of planning across the session here. The same
+  network with gamma=0, so a plain contextual bandit, scored 0.438 / 0.395
+  against 0.429 / 0.385 for gamma=0.8 (stationary / all). The fatigue feature is
+  already visible to the agent, so a myopic choice handles most of it.
+- The Page-Hinkley drift detector was a mixed result. On top of D-LinUCB it made
+  things slightly worse everywhere, mostly from false alarms (about 2 per run
+  even with no drift at all). On DQN it helped in one case: abrupt shifts,
+  +0.023, and it was ahead on all five seeds there.
 
----
+![Expected CTR per agent, all drift sources](docs/img/bars_all.png)
 
-## ✨ Feature Matrix
+Clicks per session, session length, recovery after each shift, alarm counts,
+runtimes and the ablation tables are in [results/summary.md](results/summary.md).
+Every run is a row in [results/raw.csv](results/raw.csv).
 
-```
-RESEARCH MODELS (18 algorithms)
-├── Classical:    Collaborative Filtering · Matrix Factorization · SVD · NCF
-├── Deep:         DeepFM · Wide&Deep · AutoRec · Transformer4Rec
-├── RL Agents:    Q-Learning · SARSA · DQN · Double DQN · Dueling DQN · PPO · A2C
-├── Bandits:      ε-Greedy · UCB · Thompson Sampling · LinUCB · NeuralUCB
-├── Sequential:   GRU4Rec · SASRec · BERT4Rec
-└── Graph:        GraphSAGE · GAT · LightGCN
+## The simulator
 
-PRODUCTION FEATURES
-├── Real-Time:    Kafka streaming · Redis caching · WebSocket push
-├── Explainability: SHAP · LIME · Attention visualization · Natural language explanations
-├── Monitoring:   Prometheus · Grafana · MLflow · Drift detection
-├── MLOps:        DVC · Airflow · Docker · Kubernetes · CI/CD
-└── Daily AI:     Behavioral learning · Adaptive intelligence engine
-
-USE CASES (10 domains)
-YouTube · Netflix · E-Commerce · News · Learning · Music
-Productivity · Knowledge Management · Career · GitHub
-```
-
----
-
-## 🏗️ Architecture
-
-```mermaid
-graph TB
-    subgraph "Data Sources"
-        A[User Interactions] --> B[Kafka Streams]
-        C[Behavioral Signals] --> B
-        D[Context Features] --> B
-    end
-
-    subgraph "Feature Layer"
-        B --> E[Feature Store]
-        E --> F[User Embeddings]
-        E --> G[Item Embeddings]
-        E --> H[Context Vectors]
-    end
-
-    subgraph "Model Layer"
-        F & G & H --> I[RL Agents DQN/PPO/A2C]
-        F & G & H --> J[Bandit Algorithms UCB/Thompson]
-        F & G & H --> K[Sequential Models BERT4Rec/SASRec]
-        F & G & H --> L[Graph Networks LightGCN/GAT]
-    end
-
-    subgraph "Fusion & Serving"
-        I & J & K & L --> M[Adaptive Fusion Layer]
-        M --> N[Ranking Engine]
-        N --> O[Explainability]
-        O --> P[FastAPI Server]
-    end
-
-    subgraph "Monitoring"
-        P --> Q[Drift Detector]
-        Q --> R[Auto Retraining]
-        R --> S[MLflow Registry]
-    end
-
-    P --> T[Next.js Dashboard]
-    P --> U[Mobile/API Clients]
-```
-
----
-
-## 📊 Benchmarks
-
-| Algorithm | MovieLens-25M (HR@10) | MovieLens-25M (NDCG@10) | Latency (ms) |
-|-----------|----------------------|------------------------|--------------|
-| Collaborative Filtering | 0.312 | 0.187 | 12ms |
-| Matrix Factorization | 0.334 | 0.203 | 8ms |
-| DeepFM | 0.389 | 0.241 | 23ms |
-| SASRec | 0.421 | 0.278 | 31ms |
-| BERT4Rec | 0.447 | 0.301 | 45ms |
-| LightGCN | 0.438 | 0.289 | 38ms |
-| DQN (ours) | 0.461 | 0.318 | 42ms |
-| PPO (ours) | 0.478 | 0.334 | 55ms |
-| **Adaptive Fusion (ours)** | **0.513** | **0.371** | **67ms** |
-
-*All results on MovieLens-25M with 80/20 train/test split. HR=Hit Rate, NDCG=Normalized Discounted Cumulative Gain*
-
----
-
-## 🗂️ Repository Structure
+Each step a user in an ongoing session is shown one item picked from 30 random
+candidates out of a live catalog of 300. The click probability is
 
 ```
-adaptive-recsys/
-├── src/
-│   ├── api/                    # FastAPI backend
-│   │   ├── main.py             # App entrypoint
-│   │   └── routes/             # All API routes
-│   ├── models/
-│   │   ├── classical/          # CF, MF, SVD, NCF
-│   │   ├── deep/               # DeepFM, Wide&Deep, AutoRec
-│   │   └── sequential/         # GRU4Rec, SASRec, BERT4Rec
-│   ├── bandits/                # All bandit algorithms
-│   ├── rl/                     # RL agents (DQN, PPO, A2C, etc.)
-│   ├── gnn/                    # Graph neural networks
-│   ├── transformers/           # Transformer recommenders
-│   ├── features/               # Feature store & engineering
-│   ├── streaming/              # Kafka + Redis pipeline
-│   ├── explainability/         # SHAP + LIME + attention
-│   ├── drift/                  # Drift detection
-│   ├── monitoring/             # Prometheus metrics
-│   └── data/                   # Data pipelines & ETL
-├── frontend/                   # Next.js 14 dashboard
-├── experiments/                # MLflow + DVC tracking
-├── deployment/                 # Docker + K8s + Terraform
-├── research/                   # Paper + experiments
-├── datasets/                   # Dataset info + downloaders
-├── docs/                       # Full documentation
-├── tests/                      # Unit + integration + API tests
-├── notebooks/                  # Research notebooks
-└── .github/                    # CI/CD workflows
+logit = 3 * <theta_user, z_item> + quality_item - 0.9 * fatigue[category] - 1.6
 ```
 
----
+where fatigue goes up by 1 each time a category is shown and decays by 0.6 per
+step. After a click the user leaves with probability 0.08, after a skip with
+0.30, so bad recommendations also make sessions shorter.
 
-## 🚀 Quickstart
+The agent only sees noisy item features, a noisy quality score, the item
+category, the fatigue of that category and the user id. It never sees
+`theta_user`.
+
+Drift sources, each switchable in `adarec/scenarios.py`:
+
+| setting | what changes |
+|---|---|
+| stationary | nothing |
+| gradual | every user's taste vector does a random walk (sigma 0.003 per step) |
+| abrupt | at steps 7000 and 14000, 60% of users move 75% of the way towards a new shared trend vector |
+| churn | each step, with prob. 0.05, an item retires and an unseen one from the pool takes its slot |
+| all | all three at once |
+
+## Agents
+
+| agent | idea |
+|---|---|
+| Random, Popularity | floor and the usual non-personalised baseline (decayed item CTR) |
+| Static ridge | per-user ridge trained on the first 3000 random steps, then frozen |
+| eps-greedy ridge | per-user ridge updated online, 5% random |
+| LinUCB, LinTS | Li et al. 2010; Agrawal and Goyal 2013. One model per user |
+| D-LinUCB | Russac et al. 2019, discount 0.99 per user visit |
+| PH-D-LinUCB | D-LinUCB plus a Page-Hinkley test on the prediction error; on alarm every user's evidence is shrunk towards the prior |
+| DQN | double DQN that scores (state, item) pairs, so it works with a changing candidate set. Extra head predicts the click |
+| PH-DQN | same DQN; on alarm it re-opens exploration and drops most of the replay buffer |
+| ST-LinUCB | per-user D-LinUCB plus one shared linear term fit to everyone's residuals and forgotten quickly (0.998 per step) |
+
+The reasoning behind ST-LinUCB: when a trend moves many users at once, each
+user's own model only finds out after that user has come back a few times.
+A shared term sees every click from every user, so it moves within a few
+hundred steps. In the stationary case it also lends the per-user models the
+signal they have in common (quality, fatigue), which turns out to matter more
+than I expected.
+
+## Running it
 
 ```bash
-# Clone
-git clone https://github.com/yourusername/adaptive-recsys.git
-cd adaptive-recsys
+pip install -r requirements.txt      # CPU torch is enough
+pytest -q                            # 26 tests, a few seconds
 
-# Docker (recommended)
-docker-compose up -d
-# API: http://localhost:8000/docs
-# Dashboard: http://localhost:3000
-# MLflow: http://localhost:5000
-# Grafana: http://localhost:3001
-
-# Manual
-pip install -r requirements.txt
-uvicorn src.api.main:app --reload --port 8000
-
-# Run demo
-python scripts/demo.py
-python scripts/run_daily_engine.py  # Daily AI Engine
+python -m experiments.run_benchmark --quick     # 2 seeds, 5k steps, no DQN, ~1 min
+python -m experiments.run_benchmark             # full benchmark, ~30 min on 2 cores
+python -m experiments.run_ablations             # ~5 min
+python -m experiments.make_report               # tables + figures
 ```
 
----
+On my machine the linear agents take about 3 s per 20k-step run and the DQNs
+about 37 s (single CPU thread).
 
-## 🗺️ Roadmap
+### MovieLens-calibrated world
 
-- [x] v1.0 — Core RL agents (DQN, PPO, A2C) + Bandit algorithms
-- [x] v1.0 — Sequential models (BERT4Rec, SASRec, GRU4Rec)
-- [x] v1.0 — Graph networks (LightGCN, GAT, GraphSAGE)
-- [x] v1.0 — Adaptive Fusion Layer + Explainability
-- [x] v1.0 — Daily Adaptive Intelligence Engine
-- [x] v1.0 — FastAPI + Next.js dashboard + Docker
-- [ ] v1.1 — Real Kafka streaming integration
-- [ ] v1.2 — Federated Learning for privacy
-- [ ] v1.3 — Causal RL for recommendation
-- [ ] v2.0 — Large Language Model integration
-- [ ] v2.1 — On-device recommendation (ONNX)
+Download [MovieLens-100K](https://grouplens.org/datasets/movielens/100k/), unzip
+it to `data/ml-100k/`, then
 
----
+```bash
+python -m experiments.run_benchmark --world movielens --ml-path data/ml-100k
+```
 
-## 📜 License
+User and item vectors then come from an 8-factor ALS fit on the real ratings,
+item quality from the item bias, and categories from the first genre. The
+drift and session mechanics stay the same. The results above are from the
+synthetic world only.
 
-Apache 2.0 — See [LICENSE-APACHE](LICENSE-APACHE)
+## Layout
 
----
+```
+adarec/
+  world.py        hidden user/item vectors (synthetic)
+  movielens.py    the same, fitted on MovieLens-100K
+  env.py          the simulator
+  scenarios.py    the five settings
+  agents/         baselines, linear bandits, Page-Hinkley, DQN
+  runner.py, metrics.py
+experiments/      benchmark, ablations, report/figure script
+results/          raw CSVs and summary.md from the runs above
+docs/             report and figures
+tests/
+```
 
-<div align="center">
+## Limitations
 
-**Built for researchers. Deployed for production. Designed for the future.**
+- It is a simulator. The conclusions hold for the mechanics written into it,
+  and the linear-in-features click model favours linear learners.
+- One item per step, no slates, no position bias.
+- 5 seeds. Most gaps in the table are bigger than the spread, but the ones
+  around 0.01 (DQN vs D-LinUCB, the detector results) are not.
+- The Page-Hinkley thresholds were tuned on a single calibration seed.
 
-⭐ Star this repo if it advances your research or career!
+## License
 
-</div>
+Apache 2.0, see [LICENSE-APACHE](LICENSE-APACHE).
