@@ -1,36 +1,25 @@
 [build-system]
 requires = ["setuptools>=68", "wheel"]
-build-backend = "setuptools.backends.legacy:build"
+build-backend = "setuptools.build_meta"
 
 [project]
-name = "adaptive-recsys"
-version = "2.0.0"
-description = "Adaptive Recommendation Systems using Reinforcement Learning in Dynamic Environments"
-authors = [{ name = "Adaptive RecSys Research Team" }]
+name = "adarec"
+version = "0.3.0"
+description = "Bandits and RL for recommendation when users and catalog keep changing"
+authors = [{ name = "Aranya Ghosh" }]
 license = { text = "Apache-2.0" }
 readme = "README.md"
 requires-python = ">=3.10"
-keywords = ["recommendation-systems", "reinforcement-learning", "bandits",
-            "deep-learning", "sequential-recommendation", "gnn", "production"]
-classifiers = [
-    "Development Status :: 4 - Beta",
-    "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: Apache Software License",
-    "Programming Language :: Python :: 3.10",
-    "Topic :: Scientific/Engineering :: Artificial Intelligence",
-]
+dependencies = ["numpy>=1.24", "pandas>=2.0", "torch>=2.1", "matplotlib>=3.7"]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
 
 [project.urls]
-Homepage = "https://github.com/yourusername/adaptive-recsys"
-Documentation = "https://yourusername.github.io/adaptive-recsys"
-Repository = "https://github.com/yourusername/adaptive-recsys"
+Repository = "https://github.com/Aranya2801/Adaptive-Recommendation-Systems-using-Reinforcement-Learning-in-Dynamic-Environments"
 
 [tool.setuptools.packages.find]
-where = ["."]
-include = ["src*"]
-
-[tool.black]
-line-length = 110
+include = ["adarec*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
