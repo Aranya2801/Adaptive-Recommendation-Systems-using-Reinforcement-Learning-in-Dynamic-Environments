@@ -1,6 +1,6 @@
 # Adaptive recommendation with bandits and RL in a drifting world
 
-[![tests](https://github.com/Aranya2801/Adaptive-Recommendation-Systems-using-Reinforcement-Learning-in-Dynamic-Environments/actions/workflows/tests.yml/badge.svg)](https://github.com/Aranya2801/Adaptive-Recommendation-Systems-using-Reinforcement-Learning-in-Dynamic-Environments/actions/workflows/tests.yml)
+[![tests](https://github.com/Aranya2801/Adaptive-Recommendation-Systems-using-Reinforcement-Learning-in-Dynamic-Environments/actions/workflows/tests.yml/badge.svg)](https://github.com/Aranya2801/Adaptive-Recommendation-Systems-using-Reinforcement-Learning-in-Dynamic-Environments/actions/workflows/tests.yml) [![live demo](https://img.shields.io/badge/live%20demo-open-b5401f)](https://aranya2801.github.io/Adaptive-Recommendation-Systems-using-Reinforcement-Learning-in-Dynamic-Environments/)
 
 Most recommender benchmarks assume users keep the same taste and the catalog
 stays fixed. Real ones don't: tastes wander, a new trend pulls half the user
@@ -25,6 +25,10 @@ It has three parts:
 
 The full write-up, with the method details and the negative results, is in
 [docs/report.md](docs/report.md).
+
+[Live demo](https://aranya2801.github.io/Adaptive-Recommendation-Systems-using-Reinforcement-Learning-in-Dynamic-Environments/): run the simulator and the linear agents in your
+browser, pick a drift setting, and watch the CTR curves build up. It also has
+an interactive version of the benchmark results below.
 
 ## Results
 
@@ -165,6 +169,7 @@ adarec/
 experiments/      benchmark, ablations, report/figure script
 results/          raw CSVs and summary.md from the runs above
 docs/             report and figures
+site/             the live demo page (JS port of the simulator), deployed to GitHub Pages
 tests/
 ```
 

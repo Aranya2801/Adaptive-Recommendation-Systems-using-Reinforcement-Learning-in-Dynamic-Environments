@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adaptive recommendation under drift: live demo</title>
+<meta name="description" content="Run the drifting recommender simulator and the bandit agents in your browser, and browse the benchmark results.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <p class="kicker"><a href="https://github.com/Aranya2801/Adaptive-Recommendation-Systems-using-Reinforcement-Learning-in-Dynamic-Environments">Aranya2801 / adaptive recommendation</a></p>
+  <h1>Recommending in a world that won't sit still</h1>
+  <p class="lede">
+    A simulated user base whose tastes wander, a catalog that keeps turning over,
+    and two sudden trend shifts. Pick a setting, pick some agents, and watch how
+    fast each one learns and how hard each one falls when the world moves.
+    Everything runs in this tab; nothing is sent anywhere.
+  </p>
+</header>
+
+<main>
+<section id="live">
+  <h2>1. Run it</h2>
+
+  <form id="controls" onsubmit="return false">
+    <fieldset>
+      <legend>Setting</legend>
+      <div id="scenario-pick" class="pills"></div>
+      <p id="scenario-note" class="note"></p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Agents</legend>
+      <div id="agent-pick" class="checks"></div>
+    </fieldset>
+
+    <fieldset class="row">
+      <label>Steps
+        <select id="steps">
+          <option value="5000">5,000</option>
+          <option value="10000">10,000</option>
+          <option value="20000" selected>20,000 (as in the paper)</option>
+        </select>
+      </label>
+      <label>Seed <input id="seed" type="number" value="0" min="0" max="9999"></label>
+      <label>Speed
+        <input id="speed" type="range" min="1" max="6" value="4">
+      </label>
+      <button id="go" type="button">Run</button>
+      <button id="stop" type="button" class="quiet" disabled>Stop</button>
+    </fieldset>
+  </form>
+
+  <div class="chart-wrap">
+    <canvas id="live-chart" height="360"></canvas>
+    <div class="tip" id="live-tip" hidden></div>
+  </div>
+  <p class="caption">
+    Expected CTR (the true click probability of the item shown), rolling mean over
+    500 steps. Dashed verticals mark the trend shifts at steps 7,000 and 14,000.
+    <span id="progress"></span>
+  </p>
+
+  <table id="live-table" class="numbers">
+    <thead><tr><th>agent</th><th>expected CTR so far</th><th>realised clicks</th><th>vs. LinUCB</th></tr></thead>
+    <tbody></tbody>
+  </table>
+
+  <details class="aside">
+    <summary>What is being simulated</summary>
+    <p>
+      Each step one user, in the middle of a session, is shown one item chosen from 30 random
+      candidates out of a live catalog of 300. They click with probability
+    </p>
+    <pre>sigmoid(3 &lt;theta_user, z_item&gt; + quality - 0.9 fatigue[category] - 1.6)</pre>
+    <p>
+      Fatigue for a category goes up by one each time it is shown and decays by 0.6 per step.
+      A click ends the session with probability 0.08, a skip with 0.30. Agents see noisy item
+      vectors, a noisy quality score, the category's fatigue and who the user is, but never the
+      user's true taste vector.
+    </p>
+    <p>
+      This page is a JavaScript port of <code>adarec/env.py</code> and the linear agents. Its random
+      numbers come from a different generator than numpy's, so a seed here is not the same run as
+      that seed in Python, but the averages land within a percent or two of the table below. The
+      DQN agents are left out because they need PyTorch.
+    </p>
+  </details>
+</section>
+
+<section id="bench">
+  <h2>2. The benchmark</h2>
+  <p>
+    The full study: 12 agents including the two DQNs, 5 settings, seeds 0 to 4, 20k steps each.
+    These are the CSVs committed in <code>results/</code>, not re-run here.
+  </p>
+
+  <div id="bench-scenario" class="pills"></div>
+  <div class="chart-wrap">
+    <canvas id="bench-chart" height="360"></canvas>
+    <div class="tip" id="bench-tip" hidden></div>
+  </div>
+  <p class="caption">Mean over five seeds, shaded band is the min to max across seeds. Click a name in the legend to hide or show it.</p>
+  <div id="bench-legend" class="legend"></div>
+
+  <table id="bench-table" class="numbers">
+    <thead></thead>
+    <tbody></tbody>
+  </table>
+  <p class="caption">Expected CTR, mean &plusmn; std over seeds. Bold is the best non-oracle agent per column.</p>
+  <p id="bench-error" class="note" hidden></p>
+</section>
+</main>
+
+<footer>
+  <p>
+    Code, report and raw results:
+    <a href="https://github.com/Aranya2801/Adaptive-Recommendation-Systems-using-Reinforcement-Learning-in-Dynamic-Environments">GitHub</a>
+    &middot; write-up: <a href="https://github.com/Aranya2801/Adaptive-Recommendation-Systems-using-Reinforcement-Learning-in-Dynamic-Environments/blob/main/docs/report.md">docs/report.md</a>
+    &middot; Aranya Ghosh, <a href="https://aranyaghosh.org">aranyaghosh.org</a>
+  </p>
+</footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
